@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>经营看板 · 快递网点</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy:    #0f1e30;
+    --navy2:   #162840;
+    --teal:    #00b896;
+    --teal-d:  #009a7e;
+    --teal-l:  #e0f7f2;
+    --amber:   #f5a623;
+    --amber-l: #fff8e6;
+    --red:     #e84040;
+    --red-l:   #fff0f0;
+    --green:   #27ae60;
+    --green-l: #eafaf1;
+    --grey:    #8a9bb0;
+    --grey-l:  #f4f7fb;
+    --white:   #ffffff;
+    --border:  rgba(255,255,255,0.08);
+    --card-bg: rgba(255,255,255,0.04);
+    --mono: 'DM Mono', monospace;
+    --sans: 'Noto Sans SC', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    background: var(--navy);
+    color: #e8eef6;
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── 顶部导航 ── */
+  .topbar {
+    position: sticky; top:0; z-index:100;
+    background: rgba(15,30,48,0.95);
+    backdrop-filter: blur(12px);
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items:center; justify-content:space-between;
+  }
+  .topbar-title { font-size:15px; font-weight:700; letter-spacing:0.5px; }
+  .topbar-sub { font-size:11px; color:var(--grey); margin-top:2px; cursor:pointer; }
+  .topbar-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .topbar-badge {
+    background: var(--teal);
+    color: var(--navy);
+    font-size:11px; font-weight:700;
+    padding:3px 8px; border-radius:20px;
+    font-family: var(--mono);
+  }
+  .topbar-edit {
+    border:1px solid var(--border);
+    background:rgba(255,255,255,0.05);
+    color:#e8eef6;
+    font-size:11px; font-weight:700;
+    padding:5px 9px; border-radius:20px;
+    cursor:pointer;
+  }
+
+  /* ── 月份选择器 ── */
+  .month-bar {
+    padding:12px 20px;
+    display:flex; gap:8px; overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .month-bar::-webkit-scrollbar { display:none; }
+  .month-pill {
+    flex-shrink:0;
+    padding:6px 14px; border-radius:20px;
+    font-size:12px; font-weight:500;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--grey);
+    cursor:pointer; transition:all .2s;
+    white-space:nowrap;
+  }
+  .month-pill.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: var(--navy);
+    font-weight:700;
+  }
+  .owner-strip {
+    margin:0 20px 10px;
+    padding:10px 12px;
+    border-radius:14px;
+    background:rgba(0,184,150,0.08);
+    border:1px solid rgba(0,184,150,0.18);
+    color:#bdeee4;
+    font-size:11px;
+    line-height:1.45;
+  }
+  .owner-strip strong { color:#ffffff; }
+
+  /* ── 主内容区 ── */
+  .main { padding:0 16px 100px; }
+
+  /* ── 核心利润卡 ── */
+  .profit-card {
+    background: linear-gradient(135deg, var(--teal-d) 0%, #00796b 100%);
+    border-radius:20px; padding:24px;
+    margin-bottom:16px;
+    position:relative; overflow:hidden;
+  }
+  .profit-card::before {
+    content:'';
+    position:absolute; top:-40px; right:-40px;
+    width:140px; height:140px;
+    border-radius:50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .profit-card::after {
+    content:'';
+    position:absolute; bottom:-20px; left:30px;
+    width:80px; height:80px;
+    border-radius:50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .profit-label { font-size:12px; font-weight:500; opacity:.8; letter-spacing:1px; text-transform:uppercase; }
+  .profit-amount {
+    font-family: var(--mono);
+    font-size:42px; font-weight:500;
+    letter-spacing:-1px; line-height:1.1;
+    margin:6px 0;
+  }
+  .profit-amount .unit { font-size:20px; opacity:.7; margin-right:2px; }
+  .profit-amount .deci { font-size:24px; opacity:.8; }
+  .profit-meta {
+    display:flex; gap:16px; margin-top:12px;
+  }
+  .profit-meta-item { font-size:12px; opacity:.8; }
+  .profit-meta-item strong { font-weight:700; opacity:1; }
+  .profit-change {
+    position:absolute; top:24px; right:24px;
+    background:rgba(255,255,255,0.15);
+    border-radius:8px; padding:4px 10px;
+    font-size:12px; font-weight:700;
+    font-family:var(--mono);
+  }
+  .profit-status-bar {
+    margin-top:14px;
+    background:rgba(0,0,0,0.15);
+    border-radius:4px; height:4px;
+    overflow:hidden;
+  }
+  .profit-status-fill {
+    height:100%; border-radius:4px;
+    background:rgba(255,255,255,0.6);
+    transition:width 1s ease;
+  }
+  .profit-target { font-size:11px; opacity:.7; margin-top:6px; }
+
+  /* ── 三指标行 ── */
+  .kpi-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px; }
+  .kpi-card {
+    background:var(--card-bg);
+    border:1px solid var(--border);
+    border-radius:16px; padding:14px 12px;
+    text-align:center;
+  }
+  .kpi-icon { font-size:18px; margin-bottom:6px; }
+  .kpi-val {
+    font-family:var(--mono);
+    font-size:18px; font-weight:500;
+    line-height:1.1;
+  }
+  .kpi-val.teal  { color:var(--teal); }
+  .kpi-val.amber { color:var(--amber); }
+  .kpi-val.green { color:var(--green); }
+  .kpi-label { font-size:10px; color:var(--grey); margin-top:4px; line-height:1.3; }
+
+  /* ── 区块标题 ── */
+  .section-title {
+    font-size:12px; font-weight:700;
+    color:var(--grey); letter-spacing:1.5px;
+    text-transform:uppercase;
+    padding:6px 0 10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-title::after {
+    content:''; flex:1; height:1px; background:var(--border);
+  }
+
+  /* ── 收支双栏 ── */
+  .rev-cost-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .rev-cost-card {
+    border-radius:16px; padding:16px;
+    position:relative; overflow:hidden;
+  }
+  .rev-cost-card.rev { background: rgba(0,184,150,0.1); border:1px solid rgba(0,184,150,0.2); }
+  .rev-cost-card.cost { background: rgba(232,64,64,0.08); border:1px solid rgba(232,64,64,0.15); }
+  .rc-label { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; opacity:.7; }
+  .rc-val { font-family:var(--mono); font-size:22px; font-weight:500; margin:4px 0; }
+  .rc-val.rev  { color:var(--teal); }
+  .rc-val.cost { color:var(--red); }
+  .rc-sub { font-size:10px; color:var(--grey); }
+
+  /* ── 量价策质本利拆解 ── */
+  .dim-list { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+  .dim-item {
+    background:var(--card-bg);
+    border:1px solid var(--border);
+    border-radius:14px; padding:14px 16px;
+    display:flex; align-items:center; gap:14px;
+  }
+  .dim-badge {
+    width:36px; height:36px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:900; flex-shrink:0;
+    font-family:var(--mono);
+  }
+  .dim-body { flex:1; min-width:0; }
+  .dim-name { font-size:13px; font-weight:600; }
+  .dim-detail { font-size:11px; color:var(--grey); margin-top:2px; line-height:1.4; }
+  .dim-right { text-align:right; flex-shrink:0; }
+  .dim-val { font-family:var(--mono); font-size:15px; font-weight:500; }
+  .dim-tag {
+    display:inline-block; font-size:10px; font-weight:700;
+    padding:2px 7px; border-radius:6px; margin-top:3px;
+    font-family:var(--mono);
+  }
+  .tag-ok   { background:rgba(39,174,96,0.15); color:var(--green); }
+  .tag-warn { background:rgba(245,166,35,0.15); color:var(--amber); }
+  .tag-bad  { background:rgba(232,64,64,0.12); color:var(--red); }
+
+  /* ── 成本进度条 ── */
+  .cost-list { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+  .cost-item { }
+  .cost-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; }
+  .cost-name { font-size:12px; font-weight:500; }
+  .cost-vals { font-size:11px; font-family:var(--mono); color:var(--grey); }
+  .cost-vals .val { color:#e8eef6; font-weight:500; }
+  .cost-bar-bg { height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; }
+  .cost-bar-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+
+  /* ── 单票指标 ── */
+  .ticket-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .ticket-card {
+    background:var(--card-bg);
+    border:1px solid var(--border);
+    border-radius:14px; padding:14px;
+  }
+  .ticket-label { font-size:10px; color:var(--grey); font-weight:600; letter-spacing:.5px; }
+  .ticket-val { font-family:var(--mono); font-size:20px; font-weight:500; margin:4px 0; }
+  .ticket-ref { font-size:10px; }
+  .ticket-ref .ok   { color:var(--green); }
+  .ticket-ref .warn { color:var(--amber); }
+  .ticket-ref .bad  { color:var(--red); }
+
+  /* ── 预警区 ── */
+  .alert-list { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+  .alert-item {
+    border-radius:14px; padding:14px 16px;
+    display:flex; align-items:flex-start; gap:12px;
+  }
+  .alert-item.red  { background:rgba(232,64,64,0.08); border:1px solid rgba(232,64,64,0.2); }
+  .alert-item.amber{ background:rgba(245,166,35,0.08); border:1px solid rgba(245,166,35,0.2); }
+  .alert-item.green{ background:rgba(39,174,96,0.08); border:1px solid rgba(39,174,96,0.2); }
+  .alert-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+  .alert-item.red   .alert-dot { background:var(--red); }
+  .alert-item.amber .alert-dot { background:var(--amber); }
+  .alert-item.green .alert-dot { background:var(--green); }
+  .alert-body { flex:1; }
+  .alert-title { font-size:13px; font-weight:600; }
+  .alert-desc { font-size:11px; color:var(--grey); margin-top:3px; line-height:1.5; }
+  .alert-item.red   .alert-title { color:#ff8080; }
+  .alert-item.amber .alert-title { color:var(--amber); }
+  .alert-item.green .alert-title { color:var(--teal); }
+
+  /* ── 底部输入区 ── */
+  .input-section {
+    background: var(--navy2);
+    border-radius:20px; padding:20px;
+    margin-bottom:16px;
+    border:1px solid var(--border);
+  }
+  .input-section h3 { font-size:13px; font-weight:700; margin-bottom:14px; color:var(--teal); }
+  .input-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .input-group { }
+  .input-label { font-size:10px; color:var(--grey); margin-bottom:5px; font-weight:600; display:block; }
+  .input-field {
+    width:100%; background:rgba(255,255,255,0.05);
+    border:1px solid var(--border);
+    border-radius:10px; padding:10px 12px;
+    color:#e8eef6; font-size:14px; font-family:var(--mono);
+    outline:none; transition:border-color .2s;
+  }
+  .input-field:focus { border-color:var(--teal); }
+  .input-field::placeholder { color:rgba(138,155,176,0.5); }
+  .calc-btn {
+    width:100%; margin-top:14px;
+    background:linear-gradient(135deg,var(--teal),var(--teal-d));
+    color:var(--navy); font-weight:800; font-size:14px;
+    border:none; border-radius:12px; padding:14px;
+    cursor:pointer; transition:opacity .2s;
+    font-family:var(--sans);
+  }
+  .calc-btn:active { opacity:.85; }
+  .secondary-btn {
+    width:100%; margin-top:10px;
+    background:rgba(255,255,255,0.06);
+    color:#e8eef6; font-weight:700; font-size:13px;
+    border:1px solid var(--border);
+    border-radius:12px; padding:12px;
+    cursor:pointer;
+    font-family:var(--sans);
+  }
+  .danger-btn {
+    width:100%; margin-top:10px;
+    background:rgba(232,64,64,0.1);
+    color:#ffb0b0; font-weight:700; font-size:13px;
+    border:1px solid rgba(232,64,64,0.25);
+    border-radius:12px; padding:12px;
+    cursor:pointer;
+    font-family:var(--sans);
+  }
+  .isolation-note {
+    background:rgba(0,184,150,0.08);
+    border:1px solid rgba(0,184,150,0.18);
+    border-radius:14px;
+    padding:14px 16px;
+    font-size:12px;
+    line-height:1.7;
+    color:#bdeee4;
+    margin-bottom:16px;
+  }
+  .isolation-note strong { color:#ffffff; }
+
+  /* ── 底部标签栏 ── */
+  .tab-bar {
+    position:fixed; bottom:0; left:0; right:0; z-index:100;
+    background:rgba(15,30,48,0.97);
+    backdrop-filter:blur(16px);
+    border-top:1px solid var(--border);
+    display:grid; grid-template-columns:repeat(5,1fr);
+    padding:8px 0 max(8px, env(safe-area-inset-bottom));
+  }
+  .tab-item {
+    display:flex; flex-direction:column;
+    align-items:center; gap:3px;
+    padding:4px; cursor:pointer;
+    opacity:.5; transition:opacity .2s;
+  }
+  .tab-item.active { opacity:1; }
+  .tab-icon { font-size:20px; }
+  .tab-label { font-size:10px; font-weight:500; }
+  .tab-item.active .tab-label { color:var(--teal); }
+
+  /* ── 页面切换 ── */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* ── 分隔 ── */
+  .divider { height:1px; background:var(--border); margin:16px 0; }
+
+  /* ── 趋势迷你图 ── */
+  .trend-row {
+    background:var(--card-bg); border:1px solid var(--border);
+    border-radius:16px; padding:16px; margin-bottom:16px;
+  }
+  .trend-title { font-size:12px; color:var(--grey); margin-bottom:10px; font-weight:600; }
+  .trend-svg { width:100%; overflow:visible; }
+
+  /* ── 动画 ── */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .anim { animation:fadeUp .4s ease both; }
+  .anim-d1 { animation-delay:.05s; }
+  .anim-d2 { animation-delay:.1s; }
+  .anim-d3 { animation-delay:.15s; }
+  .anim-d4 { animation-delay:.2s; }
+  .anim-d5 { animation-delay:.25s; }
+
+  /* ── 数字跳动 ── */
+  .counting { transition:all .4s ease; }
+</style>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+</head>
+<body>
+
+<!-- 顶部栏 -->
+<div class="topbar">
+  <div>
+    <div class="topbar-title">📦 经营看板</div>
+    <div class="topbar-sub" id="topbar-sub" onclick="openSettings()">金溪县网点 · 2026年3月</div>
+  </div>
+  <div class="topbar-actions">
+    <button class="topbar-edit" onclick="openSettings()">设置</button>
+    <div class="topbar-badge" id="topbar-badge">实时</div>
+  </div>
+</div>
+
+<!-- 月份切换 -->
+<div class="month-bar" id="month-bar">
+  <div class="month-pill" data-month="1">1月</div>
+  <div class="month-pill" data-month="2">2月</div>
+  <div class="month-pill active" data-month="3">3月</div>
+  <div class="month-pill" data-month="4">4月</div>
+  <div class="month-pill" data-month="5">5月</div>
+  <div class="month-pill" data-month="6">6月</div>
+  <div class="month-pill" data-month="7">7月</div>
+  <div class="month-pill" data-month="8">8月</div>
+  <div class="month-pill" data-month="9">9月</div>
+  <div class="month-pill" data-month="10">10月</div>
+  <div class="month-pill" data-month="11">11月</div>
+  <div class="month-pill" data-month="12">12月</div>
+</div>
+<div class="owner-strip" id="owner-strip">
+  <strong>老板专属版</strong> · 当前客户编号：<span id="owner-client-id">FREE-001</span> · 数据仅保存在本机，不上传、不串联。
+</div>
+
+<!-- 主内容 -->
+<div class="main">
+
+  <!-- ══ 总览页 ══ -->
+  <div class="page active" id="page-overview">
+
+    <!-- 净利润主卡 -->
+    <div class="profit-card anim">
+      <div class="profit-label">本月净利润</div>
+      <div class="profit-amount">
+        <span class="unit">¥</span><span id="prof-val" class="counting">90.6</span><span class="deci">万</span>
+      </div>
+      <div class="profit-change" id="prof-change">↑ +8.3%</div>
+      <div class="profit-meta">
+        <div class="profit-meta-item">总收入 <strong id="prof-rev">399.1万</strong></div>
+        <div class="profit-meta-item">总成本 <strong id="prof-cost">308.5万</strong></div>
+        <div class="profit-meta-item">净利率 <strong id="prof-rate">22.7%</strong></div>
+      </div>
+      <div class="profit-status-bar">
+        <div class="profit-status-fill" id="prof-bar" style="width:75%"></div>
+      </div>
+      <div class="profit-target" id="prof-target">目标完成：75%（目标120万）</div>
+    </div>
+
+    <!-- 三大KPI -->
+    <div class="kpi-row anim anim-d1">
+      <div class="kpi-card">
+        <div class="kpi-icon">📮</div>
+        <div class="kpi-val teal" id="kpi-send">94.7<span style="font-size:11px">万</span></div>
+        <div class="kpi-label">发件量</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">🏠</div>
+        <div class="kpi-val amber" id="kpi-recv">76.7<span style="font-size:11px">万</span></div>
+        <div class="kpi-label">派件量</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">📅</div>
+        <div class="kpi-val green" id="kpi-daily">5,530</div>
+        <div class="kpi-label">日均票量</div>
+      </div>
+    </div>
+
+    <!-- 发件/派件毛利 -->
+    <div class="section-title">收支拆解</div>
+    <div class="rev-cost-row anim anim-d2">
+      <div class="rev-cost-card rev">
+        <div class="rc-label">发件毛利</div>
+        <div class="rc-val rev" id="rc-send-profit">68.1万</div>
+        <div class="rc-sub">毛利率 <strong id="rc-send-margin" style="color:#e8eef6">21.7%</strong></div>
+      </div>
+      <div class="rev-cost-card cost">
+        <div class="rc-label">派件毛利</div>
+        <div class="rc-val rev" id="rc-recv-profit">31.4万</div>
+        <div class="rc-sub">毛利率 <strong id="rc-recv-margin" style="color:#e8eef6">38.6%</strong></div>
+      </div>
+    </div>
+
+    <!-- 单票指标 -->
+    <div class="section-title">单票分析</div>
+    <div class="ticket-grid anim anim-d3">
+      <div class="ticket-card">
+        <div class="ticket-label">单票净利润</div>
+        <div class="ticket-val" style="color:var(--amber)" id="tk-net">0.53元</div>
+        <div class="ticket-ref"><span id="tk-net-ref" class="bad">↓ 低于目标0.8元</span></div>
+      </div>
+      <div class="ticket-card">
+        <div class="ticket-label">发件单票收入</div>
+        <div class="ticket-val" style="color:var(--teal)" id="tk-send">3.31元</div>
+        <div class="ticket-ref"><span id="tk-send-ref" class="ok">↑ 高于3.0基准</span></div>
+      </div>
+      <div class="ticket-card">
+        <div class="ticket-label">发件单票成本</div>
+        <div class="ticket-val" style="color:#e8eef6" id="tk-cost">2.59元</div>
+        <div class="ticket-ref"><span id="tk-cost-ref" class="ok">↓ 低于3.0警戒</span></div>
+      </div>
+      <div class="ticket-card">
+        <div class="ticket-label">派件单票派费</div>
+        <div class="ticket-val" style="color:#e8eef6" id="tk-del">0.99元</div>
+        <div class="ticket-ref"><span id="tk-del-ref" class="warn">→ 关注派费</span></div>
+      </div>
+    </div>
+
+    <!-- 预警 -->
+    <div class="section-title">本月预警</div>
+    <div class="alert-list anim anim-d4" id="alert-list">
+      <div class="alert-item red">
+        <div class="alert-dot"></div>
+        <div class="alert-body">
+          <div class="alert-title">其他支出超标 ¥27.8万</div>
+          <div class="alert-desc">超出合理水平17.8万，需逐项排查明细</div>
+        </div>
+      </div>
+      <div class="alert-item red">
+        <div class="alert-dot"></div>
+        <div class="alert-body">
+          <div class="alert-title">单票净利低于目标</div>
+          <div class="alert-desc">0.53元 vs 目标0.8元，压降成本可提升</div>
+        </div>
+      </div>
+      <div class="alert-item amber">
+        <div class="alert-dot"></div>
+        <div class="alert-body">
+          <div class="alert-title">日均件量未达目标</div>
+          <div class="alert-desc">5,530票 vs 目标6,000票，差470票/天</div>
+        </div>
+      </div>
+      <div class="alert-item green">
+        <div class="alert-dot"></div>
+        <div class="alert-body">
+          <div class="alert-title">质量奖惩 净奖励 ¥2.2万</div>
+          <div class="alert-desc">服务整体达标，继续保持</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-overview -->
+
+  <!-- ══ 量价策质本利页 ══ -->
+  <div class="page" id="page-detail">
+    <div class="section-title" style="padding-top:4px">六维经营拆解</div>
+    <div class="dim-list" id="dim-list">
+      <div class="dim-item anim">
+        <div class="dim-badge" style="background:rgba(0,184,150,0.15);color:var(--teal)">量</div>
+        <div class="dim-body">
+          <div class="dim-name">业务规模</div>
+          <div class="dim-detail">发件94.7万 · 派件76.7万 · 日均5,530票</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--teal)">171.4万</div>
+          <div><span class="dim-tag tag-ok">达标</span></div>
+        </div>
+      </div>
+      <div class="dim-item anim anim-d1">
+        <div class="dim-badge" style="background:rgba(56,120,255,0.12);color:#5ba3ff">价</div>
+        <div class="dim-body">
+          <div class="dim-name">收入质量</div>
+          <div class="dim-detail">发件单票3.31元 · 月结占比88.4%</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:#5ba3ff">399.1万</div>
+          <div><span class="dim-tag tag-ok">健康</span></div>
+        </div>
+      </div>
+      <div class="dim-item anim anim-d2">
+        <div class="dim-badge" style="background:rgba(130,80,255,0.12);color:#a07cff">策</div>
+        <div class="dim-body">
+          <div class="dim-name">政策获取</div>
+          <div class="dim-detail">单票返利133.3万 · 中转费返利8.1万</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:#a07cff">141.4万</div>
+          <div><span class="dim-tag tag-ok">优秀</span></div>
+        </div>
+      </div>
+      <div class="dim-item anim anim-d3">
+        <div class="dim-badge" style="background:rgba(39,174,96,0.12);color:var(--green)">质</div>
+        <div class="dim-body">
+          <div class="dim-name">服务奖惩</div>
+          <div class="dim-detail">奖励1.7万 · 罚款1,844元 · 净奖励</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--green)">+2.2万</div>
+          <div><span class="dim-tag tag-ok">净奖</span></div>
+        </div>
+      </div>
+      <div class="dim-item anim anim-d4">
+        <div class="dim-badge" style="background:rgba(245,166,35,0.12);color:var(--amber)">本</div>
+        <div class="dim-body">
+          <div class="dim-name">运营成本</div>
+          <div class="dim-detail">薪酬23.4万 · 其他27.8万⚠ · 租赁3.2万</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--amber)">62.6万</div>
+          <div><span class="dim-tag tag-warn">偏高</span></div>
+        </div>
+      </div>
+      <div class="dim-item anim anim-d5">
+        <div class="dim-badge" style="background:rgba(232,64,64,0.1);color:var(--red)">利</div>
+        <div class="dim-body">
+          <div class="dim-name">净利润</div>
+          <div class="dim-detail">单票净利0.53元 · 目标0.8元</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--teal)">90.6万</div>
+          <div><span class="dim-tag tag-warn">待提升</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 成本进度条 -->
+    <div class="section-title">成本结构（占总收入比）</div>
+    <div class="cost-list" id="cost-list">
+      <div class="cost-item anim">
+        <div class="cost-top">
+          <span class="cost-name">发件直接成本</span>
+          <span class="cost-vals"><span class="val">245.5万</span> · 61.5%</span>
+        </div>
+        <div class="cost-bar-bg">
+          <div class="cost-bar-fill" style="width:61.5%;background:var(--teal)"></div>
+        </div>
+      </div>
+      <div class="cost-item anim anim-d1">
+        <div class="cost-top">
+          <span class="cost-name">派件直接成本</span>
+          <span class="cost-vals"><span class="val">68.5万</span> · 17.2%</span>
+        </div>
+        <div class="cost-bar-bg">
+          <div class="cost-bar-fill" style="width:17.2%;background:#5ba3ff"></div>
+        </div>
+      </div>
+      <div class="cost-item anim anim-d2">
+        <div class="cost-top">
+          <span class="cost-name">薪酬（发+派分摊）</span>
+          <span class="cost-vals"><span class="val">23.4万</span> · 5.9%</span>
+        </div>
+        <div class="cost-bar-bg">
+          <div class="cost-bar-fill" style="width:5.9%;background:var(--amber)"></div>
+        </div>
+      </div>
+      <div class="cost-item anim anim-d3">
+        <div class="cost-top">
+          <span class="cost-name" style="color:var(--red)">其他支出 ⚠</span>
+          <span class="cost-vals"><span class="val" style="color:var(--red)">27.8万</span> · 7.0%</span>
+        </div>
+        <div class="cost-bar-bg">
+          <div class="cost-bar-fill" style="width:7%;background:var(--red)"></div>
+        </div>
+      </div>
+      <div class="cost-item anim anim-d4">
+        <div class="cost-top">
+          <span class="cost-name">其他运营费用</span>
+          <span class="cost-vals"><span class="val">6.1万</span> · 1.5%</span>
+        </div>
+        <div class="cost-bar-bg">
+          <div class="cost-bar-fill" style="width:1.5%;background:var(--grey)"></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /page-detail -->
+
+  <!-- ══ 录入页 ══ -->
+  <div class="page" id="page-input">
+    <div class="section-title" style="padding-top:4px">录入本月数据</div>
+    <div class="input-section">
+      <h3>📥 模板导入</h3>
+      <div class="isolation-note" style="margin-bottom:12px">
+        支持导入新版 <strong>1-12月Excel导入表（.xls）</strong>。你在自己电脑导入后，必须再点“生成发给老板的带数据看板”，老板打开才会直接看到数据。
+      </div>
+      <input class="input-field" id="import-file" type="file" accept=".xls,.xml,.csv,.txt" onchange="importEntryFile(event)">
+      <div id="import-status" style="margin-top:10px;font-size:12px;line-height:1.6;color:#bdeee4"></div>
+      <button class="secondary-btn" onclick="downloadExcelTemplate()">下载1-12月Excel导入表</button>
+      <button class="calc-btn" onclick="downloadOwnerFile()">生成发给老板的带数据看板</button>
+    </div>
+    <div class="input-section">
+      <h3>📊 业务量</h3>
+      <div class="input-grid">
+        <div class="input-group">
+          <label class="input-label">发件量（万票）</label>
+          <input class="input-field" id="in-send" type="number" placeholder="94.7" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">派件量（万票）</label>
+          <input class="input-field" id="in-recv" type="number" placeholder="76.7" step="0.1">
+        </div>
+      </div>
+    </div>
+    <div class="input-section">
+      <h3>💰 收入（万元）</h3>
+      <div class="input-grid">
+        <div class="input-group">
+          <label class="input-label">发件总收入</label>
+          <input class="input-field" id="in-rev-send" type="number" placeholder="313.6" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">派件总收入</label>
+          <input class="input-field" id="in-rev-recv" type="number" placeholder="81.5" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">质量奖惩净额</label>
+          <input class="input-field" id="in-quality" type="number" placeholder="2.2" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">其他收入</label>
+          <input class="input-field" id="in-other-rev" type="number" placeholder="2.0" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">政策返利/补贴收入</label>
+          <input class="input-field" id="in-policy" type="number" placeholder="0.0" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">月结客户占比（%）</label>
+          <input class="input-field" id="in-monthly-rate" type="number" placeholder="88.4" step="0.1">
+        </div>
+      </div>
+    </div>
+    <div class="input-section">
+      <h3>📉 成本（万元）</h3>
+      <div class="input-grid">
+        <div class="input-group">
+          <label class="input-label">发件直接成本</label>
+          <input class="input-field" id="in-cost-send" type="number" placeholder="245.5" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">派件直接成本</label>
+          <input class="input-field" id="in-cost-recv" type="number" placeholder="68.5" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">薪酬合计</label>
+          <input class="input-field" id="in-cost-salary" type="number" placeholder="23.4" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">其他运营支出</label>
+          <input class="input-field" id="in-cost-other" type="number" placeholder="27.8" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">财税费用</label>
+          <input class="input-field" id="in-cost-tax" type="number" placeholder="2.3" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">服务罚款（元）</label>
+          <input class="input-field" id="in-quality-fine" type="number" placeholder="1844" step="1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">上月净利润（对比）</label>
+          <input class="input-field" id="in-last-profit" type="number" placeholder="83.6" step="0.1">
+        </div>
+      </div>
+      <button class="calc-btn" onclick="calculate()">保存并联动全部页面</button>
+      <button class="secondary-btn" onclick="fillInputFromCurrentMonth()">带入当前月已保存数据</button>
+    </div>
+    <div id="calc-result" style="display:none" class="input-section">
+      <h3 style="color:var(--teal)">✅ 计算结果</h3>
+      <div id="calc-content" style="font-size:13px;line-height:2;font-family:var(--mono)"></div>
+    </div>
+  </div><!-- /page-input -->
+
+  <!-- ══ 目标页 ══ -->
+  <div class="page" id="page-target">
+    <div class="section-title" style="padding-top:4px">目标 vs 实际</div>
+
+    <div class="dim-list" id="target-list">
+      <div class="dim-item" id="tgt-profit">
+        <div class="dim-badge" style="background:rgba(0,184,150,0.15);color:var(--teal)">利</div>
+        <div class="dim-body">
+          <div class="dim-name">净利润</div>
+          <div class="dim-detail">实际 90.6万 · 目标 120万</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--amber)">75.5%</div>
+          <div><span class="dim-tag tag-warn">未达</span></div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-badge" style="background:rgba(0,184,150,0.15);color:var(--teal)">量</div>
+        <div class="dim-body">
+          <div class="dim-name">日均件量</div>
+          <div class="dim-detail">实际 5,530 · 目标 6,000</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--amber)">92.2%</div>
+          <div><span class="dim-tag tag-warn">差470票</span></div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-badge" style="background:rgba(245,166,35,0.12);color:var(--amber)">本</div>
+        <div class="dim-body">
+          <div class="dim-name">其他支出控制</div>
+          <div class="dim-detail">实际 27.8万 · 目标 ≤10万</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--red)">超标</div>
+          <div><span class="dim-tag tag-bad">+17.8万</span></div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-badge" style="background:rgba(56,120,255,0.12);color:#5ba3ff">价</div>
+        <div class="dim-body">
+          <div class="dim-name">单票净利润</div>
+          <div class="dim-detail">实际 0.53元 · 目标 ≥0.8元</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--red)">66%</div>
+          <div><span class="dim-tag tag-bad">差0.27元</span></div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-badge" style="background:rgba(39,174,96,0.12);color:var(--green)">质</div>
+        <div class="dim-body">
+          <div class="dim-name">月结客户占比</div>
+          <div class="dim-detail">实际 88.4% · 目标 ≥90%</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--amber)">88.4%</div>
+          <div><span class="dim-tag tag-warn">差1.6%</span></div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-badge" style="background:rgba(39,174,96,0.12);color:var(--green)">质</div>
+        <div class="dim-body">
+          <div class="dim-name">服务罚款</div>
+          <div class="dim-detail">实际 1,844元 · 目标 ≤1,000元</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--amber)">超标</div>
+          <div><span class="dim-tag tag-warn">+844元</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">下月目标</div>
+    <div class="dim-list" id="next-target-list">
+      <div class="dim-item">
+        <div class="dim-body">
+          <div class="dim-name">净利润目标</div>
+          <div class="dim-detail">压降成本后预期可达</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--teal)">≥100万</div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-body">
+          <div class="dim-name">其他支出上限</div>
+          <div class="dim-detail">逐项排查后严格执行</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--teal)">≤10万</div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-body">
+          <div class="dim-name">日均件量目标</div>
+          <div class="dim-detail">大客户提量+现结转月结</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--teal)">6,000票</div>
+        </div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-body">
+          <div class="dim-name">单票净利润目标</div>
+          <div class="dim-detail">降本后估算可提升至</div>
+        </div>
+        <div class="dim-right">
+          <div class="dim-val" style="color:var(--teal)">≥0.65元</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /page-target -->
+
+  <!-- ══ 老板专属设置页 ══ -->
+  <div class="page" id="page-settings">
+    <div class="section-title" style="padding-top:4px">老板专属设置</div>
+    <div class="isolation-note">
+      <strong>隔离原则：</strong>这个看板没有后台、不会上传数据。每个老板用一个“专属编号”。你在自己电脑导入的数据只在你电脑本地，发给老板前要下载一份“带当前数据”的专属HTML。
+    </div>
+
+    <div class="input-section">
+      <h3>🏷️ 看板抬头</h3>
+      <div class="input-grid">
+        <div class="input-group">
+          <label class="input-label">网点名称</label>
+          <input class="input-field" id="set-network" type="text" placeholder="例如：泉州惠安三部">
+        </div>
+        <div class="input-group">
+          <label class="input-label">老板称呼</label>
+          <input class="input-field" id="set-owner" type="text" placeholder="例如：张总">
+        </div>
+        <div class="input-group">
+          <label class="input-label">年份</label>
+          <input class="input-field" id="set-year" type="number" placeholder="2026">
+        </div>
+        <div class="input-group">
+          <label class="input-label">默认月份</label>
+          <input class="input-field" id="set-month" type="number" min="1" max="12" placeholder="3">
+        </div>
+        <div class="input-group" style="grid-column:1 / -1">
+          <label class="input-label">老板专属编号（隔离用，30个老板不要重复）</label>
+          <input class="input-field" id="set-client-id" type="text" placeholder="例如：FREE-001">
+        </div>
+      </div>
+      <button class="calc-btn" onclick="saveProfile()">保存专属信息</button>
+      <button class="secondary-btn" onclick="downloadOwnerFile()">下载这个老板的专属HTML（带当前数据）</button>
+      <button class="danger-btn" onclick="clearOwnerData()">清空当前老板本地数据</button>
+    </div>
+
+    <div class="input-section">
+      <h3>🔒 当前隔离状态</h3>
+      <div id="isolation-status" style="font-size:12px;line-height:1.8;color:#bdeee4"></div>
+    </div>
+  </div><!-- /page-settings -->
+
+</div><!-- /main -->
+
+<!-- 底部标签栏 -->
+<div class="tab-bar">
+  <div class="tab-item active" onclick="switchPage('overview',this)">
+    <div class="tab-icon">📊</div>
+    <div class="tab-label" style="color:var(--teal)">总览</div>
+  </div>
+  <div class="tab-item" onclick="switchPage('detail',this)">
+    <div class="tab-icon">📋</div>
+    <div class="tab-label">拆解</div>
+  </div>
+  <div class="tab-item" onclick="switchPage('input',this)">
+    <div class="tab-icon">✏️</div>
+    <div class="tab-label">录入</div>
+  </div>
+  <div class="tab-item" onclick="switchPage('target',this)">
+    <div class="tab-icon">🎯</div>
+    <div class="tab-label">目标</div>
+  </div>
+  <div class="tab-item" data-tab="settings" onclick="switchPage('settings',this)">
+    <div class="tab-icon">🔒</div>
+    <div class="tab-label">专属</div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_PROFILE = {
+  "networkName": "待填写网点",
+  "ownerName": "老板",
+  "year": 2026,
+  "defaultMonth": 3,
+  "clientId": "FREE-017",
+  "fileId": "hosted-free-017-2fa29a60-v1"
+};
+const PROFILE_PREFIX = 'expressBossProfile:';
+const DATA_PREFIX = 'expressBossData:';
+
+function normalizeMonth(value) {
+  const m = parseInt(value, 10);
+  return Number.isFinite(m) && m >= 1 && m <= 12 ? m : 3;
+}
+
+function safeId(value) {
+  return String(value || 'FREE-001').trim().replace(/[^\u4e00-\u9fa5a-zA-Z0-9_-]/g, '_') || 'FREE-001';
+}
+
+function profileKey() {
+  return PROFILE_PREFIX + DEFAULT_PROFILE.fileId;
+}
+
+function dataKey() {
+  return DATA_PREFIX + DEFAULT_PROFILE.fileId + ':' + safeId(profile.clientId);
+}
+
+function loadProfile() {
+  try {
+    const saved = localStorage.getItem(profileKey());
+    return saved ? { ...DEFAULT_PROFILE, ...JSON.parse(saved) } : { ...DEFAULT_PROFILE };
+  } catch (e) {
+    return { ...DEFAULT_PROFILE };
+  }
+}
+
+let profile = loadProfile();
+
+// ── 页面切换 ──
+function switchPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => {
+    t.classList.remove('active');
+    t.querySelector('.tab-label').style.color = '';
+  });
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) {
+    el.classList.add('active');
+    el.querySelector('.tab-label').style.color = 'var(--teal)';
+  }
+  if (name === 'settings') {
+    updateProfileInputs();
+    updateIsolationStatus();
+  }
+  if (name === 'input') {
+    fillInputFromCurrentMonth();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openSettings() {
+  switchPage('settings', document.querySelector('[data-tab="settings"]'));
+}
+
+// ── 经营模型：录入底表 -> 六维分析 -> 总览/拆解/目标联动 ──
+const TARGETS = {
+  profit: 120,
+  daily: 6000,
+  otherCost: 10,
+  netTicket: 0.8,
+  monthlyRate: 90,
+  serviceFine: 1000,
+  sendTicketRev: 3,
+  sendTicketCost: 3
+};
+
+const EMPTY_RAW = {
+  send: 0,
+  recv: 0,
+  revSend: 0,
+  revRecv: 0,
+  quality: 0,
+  otherRev: 0,
+  policy: 0,
+  monthlyRate: 0,
+  costSend: 0,
+  costRecv: 0,
+  salary: 0,
+  costOther: 0,
+  tax: 0,
+  qualityFine: 0,
+  lastProfit: 0
+};
+
+const INPUT_FIELD_MAP = {
+  'in-send': 'send',
+  'in-recv': 'recv',
+  'in-rev-send': 'revSend',
+  'in-rev-recv': 'revRecv',
+  'in-quality': 'quality',
+  'in-other-rev': 'otherRev',
+  'in-policy': 'policy',
+  'in-monthly-rate': 'monthlyRate',
+  'in-cost-send': 'costSend',
+  'in-cost-recv': 'costRecv',
+  'in-cost-salary': 'salary',
+  'in-cost-other': 'costOther',
+  'in-cost-tax': 'tax',
+  'in-quality-fine': 'qualityFine',
+  'in-last-profit': 'lastProfit'
+};
+
+const IMPORT_TEMPLATE_ROWS = [
+  ['网点名称', 'networkName', '', '例如：泉州惠安三部'],
+  ['老板称呼', 'ownerName', '', '例如：张总'],
+  ['年份', 'year', '', '例如：2026'],
+  ['月份', 'month', '', '填1-12，例如：3'],
+  ['客户编号', 'clientId', '', '例如：FREE-001，可不填'],
+  ['发件量', 'send', '万票', '本月发出件量'],
+  ['派件量', 'recv', '万票', '本月派送件量'],
+  ['发件总收入', 'revSend', '万元', '发件业务收入合计'],
+  ['派件总收入', 'revRecv', '万元', '派件业务收入合计'],
+  ['质量奖惩净额', 'quality', '万元', '奖励为正，罚款为负'],
+  ['其他收入', 'otherRev', '万元', '非主营但计入收入的项目'],
+  ['政策返利/补贴收入', 'policy', '万元', '总部政策、返利、补贴'],
+  ['月结客户占比', 'monthlyRate', '%', '填百分数，例如88.4'],
+  ['发件直接成本', 'costSend', '万元', '发件面单、中转、运输等直接成本'],
+  ['派件直接成本', 'costRecv', '万元', '派费、派件相关直接成本'],
+  ['薪酬合计', 'salary', '万元', '当月工资、社保、奖金等'],
+  ['其他运营支出', 'costOther', '万元', '车辆、房租、水电、临时工等'],
+  ['财税费用', 'tax', '万元', '税费、财务费用等'],
+  ['服务罚款', 'qualityFine', '元', '投诉、延误、遗失破损等罚款'],
+  ['上月净利润', 'lastProfit', '万元', '用于环比对比']
+];
+
+const YEAR_IMPORT_RAW_ROWS = IMPORT_TEMPLATE_ROWS.filter(row => !['networkName', 'ownerName', 'year', 'month', 'clientId'].includes(row[1]));
+
+const RAW_IMPORT_ALIASES = {
+  '发件量': 'send',
+  '发件量万票': 'send',
+  '寄件量': 'send',
+  '收件量': 'send',
+  '派件量': 'recv',
+  '派件量万票': 'recv',
+  '到件量': 'recv',
+  '发件总收入': 'revSend',
+  '发件收入': 'revSend',
+  '寄件收入': 'revSend',
+  '派件总收入': 'revRecv',
+  '派件收入': 'revRecv',
+  '质量奖惩净额': 'quality',
+  '质量奖惩': 'quality',
+  '服务奖惩': 'quality',
+  '其他收入': 'otherRev',
+  '政策返利补贴收入': 'policy',
+  '政策返利': 'policy',
+  '补贴收入': 'policy',
+  '政策补贴': 'policy',
+  '月结客户占比': 'monthlyRate',
+  '月结占比': 'monthlyRate',
+  '发件直接成本': 'costSend',
+  '发件成本': 'costSend',
+  '派件直接成本': 'costRecv',
+  '派件成本': 'costRecv',
+  '薪酬合计': 'salary',
+  '工资薪酬': 'salary',
+  '薪酬': 'salary',
+  '其他运营支出': 'costOther',
+  '其他支出': 'costOther',
+  '运营支出': 'costOther',
+  '财税费用': 'tax',
+  '税费': 'tax',
+  '服务罚款': 'qualityFine',
+  '质量罚款': 'qualityFine',
+  '罚款': 'qualityFine',
+  '上月净利润': 'lastProfit',
+  '上月利润': 'lastProfit'
+};
+
+const PROFILE_IMPORT_ALIASES = {
+  '网点名称': 'networkName',
+  '网点': 'networkName',
+  '老板称呼': 'ownerName',
+  '老板名字': 'ownerName',
+  '老板名称': 'ownerName',
+  '年份': 'year',
+  '年': 'year',
+  '月份': 'month',
+  '月': 'month',
+  '客户编号': 'clientId',
+  '老板专属编号': 'clientId',
+  '专属编号': 'clientId'
+};
+
+const DEFAULT_MONTH_DATA = {};
+
+const monthData = {};
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function resetMonthData() {
+  Object.keys(monthData).forEach(k => delete monthData[k]);
+  for (let m = 1; m <= 12; m++) {
+    monthData[m] = DEFAULT_MONTH_DATA[m] ? clone(DEFAULT_MONTH_DATA[m]) : { raw: null, savedAt: '' };
+  }
+}
+
+function normalizeRaw(raw) {
+  const next = { ...EMPTY_RAW, ...(raw || {}) };
+  Object.keys(next).forEach(k => {
+    const n = parseFloat(next[k]);
+    next[k] = Number.isFinite(n) ? n : 0;
+  });
+  return next;
+}
+
+function loadSavedMonths() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(dataKey()) || '{}');
+    Object.keys(saved).forEach(m => {
+      if (saved[m] && saved[m].raw) {
+        monthData[m] = { raw: normalizeRaw(saved[m].raw), savedAt: saved[m].savedAt || '' };
+      }
+    });
+  } catch (e) {}
+}
+
+function saveMonths() {
+  try {
+    const payload = {};
+    Object.keys(monthData).forEach(m => {
+      if (monthData[m] && monthData[m].raw) {
+        payload[m] = { raw: normalizeRaw(monthData[m].raw), savedAt: monthData[m].savedAt || '' };
+      }
+    });
+    localStorage.setItem(dataKey(), JSON.stringify(payload));
+  } catch (e) {}
+}
+
+function saveProfileToStorage() {
+  try {
+    localStorage.setItem(profileKey(), JSON.stringify(profile));
+  } catch (e) {}
+}
+
+function setActiveMonth(m) {
+  document.querySelectorAll('.month-pill').forEach(p => {
+    p.classList.toggle('active', parseInt(p.dataset.month, 10) === m);
+  });
+}
+
+function updateOwnerStrip(m) {
+  const client = safeId(profile.clientId);
+  document.getElementById('owner-client-id').textContent = client;
+  document.getElementById('owner-strip').innerHTML =
+    `<strong>${profile.ownerName || '老板'}专属版</strong> · ${profile.networkName || '未命名网点'} · ${profile.year || 2026}年${m}月 · 客户编号：<span id="owner-client-id">${client}</span> · 本地隔离`;
+}
+
+function updateProfileInputs() {
+  document.getElementById('set-network').value = profile.networkName || '';
+  document.getElementById('set-owner').value = profile.ownerName || '';
+  document.getElementById('set-year').value = profile.year || 2026;
+  document.getElementById('set-month').value = normalizeMonth(profile.defaultMonth);
+  document.getElementById('set-client-id').value = profile.clientId || 'FREE-001';
+}
+
+function updateIsolationStatus() {
+  const el = document.getElementById('isolation-status');
+  if (!el) return;
+  el.innerHTML = `
+    当前网点：<strong>${profile.networkName || '未命名网点'}</strong><br>
+    老板称呼：<strong>${profile.ownerName || '老板'}</strong><br>
+    客户编号：<strong>${safeId(profile.clientId)}</strong><br>
+    文件隔离ID：<strong>${DEFAULT_PROFILE.fileId}</strong><br>
+    数据仓：<strong>${dataKey()}</strong><br>
+    说明：同一个老板的数据只存在这个数据仓；不同专属编号或不同专属文件不会共用录入数据。
+  `;
+}
+
+resetMonthData();
+loadSavedMonths();
+let currentMonth = normalizeMonth(profile.defaultMonth);
+setActiveMonth(currentMonth);
+
+document.querySelectorAll('.month-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.month-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    currentMonth = parseInt(pill.dataset.month);
+    renderMonth(currentMonth);
+    if (document.getElementById('page-input').classList.contains('active')) {
+      fillInputFromCurrentMonth();
+    }
+  });
+});
+
+function fmt(n, digits = 1) {
+  return Number.isFinite(n) ? Number(n).toFixed(digits) : (0).toFixed(digits);
+}
+
+function fmtWan(n, digits = 1) {
+  return fmt(n, digits) + '万';
+}
+
+function fmtYuan(n, digits = 2) {
+  return fmt(n, digits) + '元';
+}
+
+function fmtPct(n, digits = 1) {
+  return fmt(n, digits) + '%';
+}
+
+function fmtInt(n) {
+  return Number.isFinite(n) ? Math.round(n).toLocaleString() : '0';
+}
+
+function clamp(n, min, max) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function calcMetrics(rawInput) {
+  const r = normalizeRaw(rawInput);
+  const totalVolume = r.send + r.recv;
+  const daily = totalVolume > 0 ? Math.round(totalVolume * 10000 / 31) : 0;
+  const totalRev = r.revSend + r.revRecv + r.quality + r.otherRev + r.policy;
+  const totalCost = r.costSend + r.costRecv + r.salary + r.costOther + r.tax;
+  const profit = totalRev - totalCost;
+  const sendProfit = r.revSend - r.costSend;
+  const recvProfit = r.revRecv - r.costRecv;
+  const operatingCost = r.salary + r.costOther + r.tax;
+
+  return {
+    totalVolume,
+    daily,
+    totalRev,
+    totalCost,
+    profit,
+    profitRate: totalRev > 0 ? profit / totalRev * 100 : 0,
+    profitTargetRate: TARGETS.profit > 0 ? profit / TARGETS.profit * 100 : 0,
+    sendProfit,
+    recvProfit,
+    sendMargin: r.revSend > 0 ? sendProfit / r.revSend * 100 : 0,
+    recvMargin: r.revRecv > 0 ? recvProfit / r.revRecv * 100 : 0,
+    netTicket: totalVolume > 0 ? profit / totalVolume : 0,
+    sendTicketRev: r.send > 0 ? r.revSend / r.send : 0,
+    sendTicketCost: r.send > 0 ? r.costSend / r.send : 0,
+    recvTicketRev: r.recv > 0 ? r.revRecv / r.recv : 0,
+    recvTicketCost: r.recv > 0 ? r.costRecv / r.recv : 0,
+    operatingCost,
+    directCost: r.costSend + r.costRecv,
+    costRate: totalRev > 0 ? totalCost / totalRev * 100 : 0,
+    otherCostGap: r.costOther - TARGETS.otherCost,
+    dailyGap: daily - TARGETS.daily,
+    netTicketGap: (totalVolume > 0 ? profit / totalVolume : 0) - TARGETS.netTicket,
+    monthlyRateGap: r.monthlyRate - TARGETS.monthlyRate,
+    fineGap: r.qualityFine - TARGETS.serviceFine,
+    profitChangePct: r.lastProfit > 0 ? (profit - r.lastProfit) / r.lastProfit * 100 : null
+  };
+}
+
+function tag(status) {
+  if (status === 'ok') return 'tag-ok';
+  if (status === 'bad') return 'tag-bad';
+  return 'tag-warn';
+}
+
+function dimItem(badge, name, detail, value, statusText, status, color) {
+  return `
+    <div class="dim-item anim">
+      <div class="dim-badge" style="background:${color.bg};color:${color.fg}">${badge}</div>
+      <div class="dim-body">
+        <div class="dim-name">${name}</div>
+        <div class="dim-detail">${detail}</div>
+      </div>
+      <div class="dim-right">
+        <div class="dim-val" style="color:${color.fg}">${value}</div>
+        <div><span class="dim-tag ${tag(status)}">${statusText}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function costItem(name, amount, rate, color, markRed) {
+  const width = clamp(rate, 0, 100);
+  const nameStyle = markRed ? ' style="color:var(--red)"' : '';
+  const valStyle = markRed ? ' style="color:var(--red)"' : '';
+  return `
+    <div class="cost-item anim">
+      <div class="cost-top">
+        <span class="cost-name"${nameStyle}>${name}</span>
+        <span class="cost-vals"><span class="val"${valStyle}>${fmtWan(amount)}</span> · ${fmtPct(rate)}</span>
+      </div>
+      <div class="cost-bar-bg">
+        <div class="cost-bar-fill" style="width:${width}%;background:${color}"></div>
+      </div>
+    </div>
+  `;
+}
+
+function alertItem(type, title, desc) {
+  return `
+    <div class="alert-item ${type}">
+      <div class="alert-dot"></div>
+      <div class="alert-body">
+        <div class="alert-title">${title}</div>
+        <div class="alert-desc">${desc}</div>
+      </div>
+    </div>
+  `;
+}
+
+function updateRef(id, text, status) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = status === 'ok' ? 'ok' : status === 'bad' ? 'bad' : 'warn';
+}
+
+function renderMonth(m) {
+  const d = monthData[m] || { raw: null };
+  document.getElementById('topbar-sub').textContent = `${profile.networkName || '未命名网点'} · ${profile.year || 2026}年${m}月`;
+  updateOwnerStrip(m);
+
+  if (!d.raw) {
+    document.getElementById('topbar-badge').textContent = '无数据';
+    document.getElementById('prof-val').textContent = '—';
+    document.getElementById('prof-change').textContent = '请录入';
+    document.getElementById('prof-rev').textContent = '—万';
+    document.getElementById('prof-cost').textContent = '—万';
+    document.getElementById('prof-rate').textContent = '—%';
+    document.getElementById('prof-bar').style.width = '0%';
+    document.getElementById('prof-target').textContent = '本月暂无数据，请到底部“录入”填写';
+    document.getElementById('kpi-send').innerHTML = '—<span style="font-size:11px">万</span>';
+    document.getElementById('kpi-recv').innerHTML = '—<span style="font-size:11px">万</span>';
+    document.getElementById('kpi-daily').textContent = '—';
+    document.getElementById('rc-send-profit').textContent = '—万';
+    document.getElementById('rc-recv-profit').textContent = '—万';
+    document.getElementById('rc-send-margin').textContent = '—%';
+    document.getElementById('rc-recv-margin').textContent = '—%';
+    document.getElementById('tk-net').textContent = '—';
+    document.getElementById('tk-send').textContent = '—';
+    document.getElementById('tk-cost').textContent = '—';
+    document.getElementById('tk-del').textContent = '—';
+    updateRef('tk-net-ref', '录入后自动判断', 'warn');
+    updateRef('tk-send-ref', '录入后自动判断', 'warn');
+    updateRef('tk-cost-ref', '录入后自动判断', 'warn');
+    updateRef('tk-del-ref', '录入后自动判断', 'warn');
+    document.getElementById('alert-list').innerHTML = alertItem('amber', '本月暂无录入数据', '点击底部“录入”，填完后点“保存并联动全部页面”。');
+    document.getElementById('dim-list').innerHTML = ['量','价','策','质','本','利'].map(x => dimItem(x, x + '维度', '暂无底表数据', '—', '待录入', 'warn', { bg:'rgba(255,255,255,0.06)', fg:'var(--grey)' })).join('');
+    document.getElementById('cost-list').innerHTML = alertItem('amber', '暂无成本结构', '录入成本后自动生成成本占比进度条。');
+    document.getElementById('target-list').innerHTML = alertItem('amber', '暂无目标对比', '录入后自动对比净利润、日均件量、单票净利、月结占比和服务罚款。');
+    document.getElementById('next-target-list').innerHTML = alertItem('amber', '暂无下月建议', '录入本月数据后自动生成改善方向。');
+    return;
+  }
+
+  const raw = normalizeRaw(d.raw);
+  const met = calcMetrics(raw);
+  const profitStatus = met.profitTargetRate >= 100 ? 'ok' : met.profitTargetRate >= 80 ? 'warn' : 'bad';
+  const dailyStatus = met.daily >= TARGETS.daily ? 'ok' : met.daily >= TARGETS.daily * 0.9 ? 'warn' : 'bad';
+  const netTicketStatus = met.netTicket >= TARGETS.netTicket ? 'ok' : met.netTicket >= TARGETS.netTicket * 0.75 ? 'warn' : 'bad';
+  const monthlyStatus = raw.monthlyRate >= TARGETS.monthlyRate ? 'ok' : raw.monthlyRate >= TARGETS.monthlyRate - 3 ? 'warn' : 'bad';
+  const costOtherStatus = raw.costOther <= TARGETS.otherCost ? 'ok' : raw.costOther <= TARGETS.otherCost * 1.5 ? 'warn' : 'bad';
+  const fineStatus = raw.qualityFine <= TARGETS.serviceFine ? 'ok' : raw.qualityFine <= TARGETS.serviceFine * 2 ? 'warn' : 'bad';
+
+  document.getElementById('topbar-badge').textContent = '已联动';
+  document.getElementById('prof-val').textContent = fmt(met.profit);
+  document.getElementById('prof-change').textContent = met.profitChangePct === null
+    ? '本月录入'
+    : (met.profitChangePct >= 0 ? '↑ +' : '↓ ') + fmt(Math.abs(met.profitChangePct)) + '%';
+  document.getElementById('prof-rev').textContent = fmtWan(met.totalRev);
+  document.getElementById('prof-cost').textContent = fmtWan(met.totalCost);
+  document.getElementById('prof-rate').textContent = fmtPct(met.profitRate);
+  document.getElementById('prof-bar').style.width = clamp(met.profitTargetRate, 0, 100) + '%';
+  document.getElementById('prof-target').textContent = `目标${TARGETS.profit}万 · 完成${fmtPct(met.profitTargetRate)} · ${d.savedAt ? '已保存' : '本地数据'}`;
+  document.getElementById('kpi-send').innerHTML = fmt(raw.send) + '<span style="font-size:11px">万</span>';
+  document.getElementById('kpi-recv').innerHTML = fmt(raw.recv) + '<span style="font-size:11px">万</span>';
+  document.getElementById('kpi-daily').textContent = fmtInt(met.daily);
+  document.getElementById('rc-send-profit').textContent = fmtWan(met.sendProfit);
+  document.getElementById('rc-recv-profit').textContent = fmtWan(met.recvProfit);
+  document.getElementById('rc-send-margin').textContent = fmtPct(met.sendMargin);
+  document.getElementById('rc-recv-margin').textContent = fmtPct(met.recvMargin);
+  document.getElementById('tk-net').textContent = fmtYuan(met.netTicket, 2);
+  document.getElementById('tk-send').textContent = fmtYuan(met.sendTicketRev, 2);
+  document.getElementById('tk-cost').textContent = fmtYuan(met.sendTicketCost, 2);
+  document.getElementById('tk-del').textContent = fmtYuan(met.recvTicketCost, 2);
+  updateRef('tk-net-ref', met.netTicket >= TARGETS.netTicket ? `↑ 高于目标${TARGETS.netTicket}元` : `↓ 差${fmtYuan(Math.abs(met.netTicketGap), 2)}`, netTicketStatus);
+  updateRef('tk-send-ref', met.sendTicketRev >= TARGETS.sendTicketRev ? '↑ 发件价格达标' : `↓ 低于${TARGETS.sendTicketRev}元基准`, met.sendTicketRev >= TARGETS.sendTicketRev ? 'ok' : 'warn');
+  updateRef('tk-cost-ref', met.sendTicketCost <= TARGETS.sendTicketCost ? '↓ 发件成本可控' : `↑ 高于${TARGETS.sendTicketCost}元警戒`, met.sendTicketCost <= TARGETS.sendTicketCost ? 'ok' : 'bad');
+  updateRef('tk-del-ref', met.recvTicketCost <= met.recvTicketRev ? '→ 派件收支可控' : '↑ 派件成本倒挂', met.recvTicketCost <= met.recvTicketRev ? 'warn' : 'bad');
+
+  document.getElementById('alert-list').innerHTML = [
+    raw.costOther > TARGETS.otherCost
+      ? alertItem('red', `其他运营支出超标 ${fmtWan(raw.costOther)}`, `高于目标${TARGETS.otherCost}万，超出${fmtWan(raw.costOther - TARGETS.otherCost)}，优先查车辆、房租、水电、临时工和异常支出。`)
+      : alertItem('green', `其他运营支出可控 ${fmtWan(raw.costOther)}`, `未超过${TARGETS.otherCost}万控制线，继续按明细管控。`),
+    met.netTicket < TARGETS.netTicket
+      ? alertItem('red', '单票净利低于目标', `${fmtYuan(met.netTicket, 2)} vs 目标${TARGETS.netTicket}元，优先从发件成本、其他支出和客户价格三处改善。`)
+      : alertItem('green', '单票净利达标', `${fmtYuan(met.netTicket, 2)}，已经达到当前目标线。`),
+    met.daily < TARGETS.daily
+      ? alertItem('amber', '日均件量未达目标', `${fmtInt(met.daily)}票 vs 目标${fmtInt(TARGETS.daily)}票，差${fmtInt(Math.abs(met.dailyGap))}票/天。`)
+      : alertItem('green', '日均件量达标', `${fmtInt(met.daily)}票/天，业务规模达到目标。`),
+    raw.qualityFine > TARGETS.serviceFine
+      ? alertItem('amber', `服务罚款偏高 ${fmtInt(raw.qualityFine)}元`, `高于目标${fmtInt(TARGETS.serviceFine)}元，需追踪投诉、虚假签收、延误和遗失破损。`)
+      : alertItem('green', `服务罚款可控 ${fmtInt(raw.qualityFine)}元`, `质量扣罚未超目标，继续保持。`)
+  ].join('');
+
+  document.getElementById('dim-list').innerHTML = [
+    dimItem('量', '业务规模', `发件${fmt(raw.send)}万 · 派件${fmt(raw.recv)}万 · 日均${fmtInt(met.daily)}票`, fmtWan(met.totalVolume), dailyStatus === 'ok' ? '达标' : '待提量', dailyStatus, { bg:'rgba(0,184,150,0.15)', fg:'var(--teal)' }),
+    dimItem('价', '收入价格', `发件单票${fmtYuan(met.sendTicketRev, 2)} · 月结占比${fmtPct(raw.monthlyRate)}`, fmtWan(met.totalRev), monthlyStatus === 'ok' ? '健康' : '需优化', monthlyStatus, { bg:'rgba(56,120,255,0.12)', fg:'#5ba3ff' }),
+    dimItem('策', '政策获取', `政策返利/补贴${fmtWan(raw.policy)} · 占收入${fmtPct(met.totalRev > 0 ? raw.policy / met.totalRev * 100 : 0)}`, fmtWan(raw.policy), raw.policy > 0 ? '已获取' : '待争取', raw.policy > 0 ? 'ok' : 'warn', { bg:'rgba(130,80,255,0.12)', fg:'#a07cff' }),
+    dimItem('质', '服务奖惩', `质量奖惩净额${fmtWan(raw.quality)} · 服务罚款${fmtInt(raw.qualityFine)}元`, (raw.quality >= 0 ? '+' : '') + fmtWan(raw.quality), fineStatus === 'ok' ? '可控' : '扣罚高', fineStatus, { bg:'rgba(39,174,96,0.12)', fg:'var(--green)' }),
+    dimItem('本', '运营成本', `直接成本${fmtWan(met.directCost)} · 薪酬${fmtWan(raw.salary)} · 其他${fmtWan(raw.costOther)}`, fmtWan(met.totalCost), costOtherStatus === 'ok' ? '可控' : '偏高', costOtherStatus, { bg:'rgba(245,166,35,0.12)', fg:'var(--amber)' }),
+    dimItem('利', '净利润', `净利率${fmtPct(met.profitRate)} · 单票净利${fmtYuan(met.netTicket, 2)}`, fmtWan(met.profit), profitStatus === 'ok' ? '达标' : '待提升', profitStatus, { bg:'rgba(232,64,64,0.1)', fg:'var(--red)' })
+  ].join('');
+
+  const rateBase = met.totalRev > 0 ? met.totalRev : 1;
+  document.getElementById('cost-list').innerHTML = [
+    costItem('发件直接成本', raw.costSend, raw.costSend / rateBase * 100, 'var(--teal)', false),
+    costItem('派件直接成本', raw.costRecv, raw.costRecv / rateBase * 100, '#5ba3ff', false),
+    costItem('薪酬合计', raw.salary, raw.salary / rateBase * 100, 'var(--amber)', false),
+    costItem('其他运营支出' + (raw.costOther > TARGETS.otherCost ? ' ⚠' : ''), raw.costOther, raw.costOther / rateBase * 100, 'var(--red)', raw.costOther > TARGETS.otherCost),
+    costItem('财税费用', raw.tax, raw.tax / rateBase * 100, 'var(--grey)', false)
+  ].join('');
+
+  document.getElementById('target-list').innerHTML = [
+    dimItem('利', '净利润', `实际${fmtWan(met.profit)} · 目标${TARGETS.profit}万`, fmtPct(met.profitTargetRate), met.profitTargetRate >= 100 ? '达标' : '未达', profitStatus, { bg:'rgba(0,184,150,0.15)', fg:'var(--teal)' }),
+    dimItem('量', '日均件量', `实际${fmtInt(met.daily)}票 · 目标${fmtInt(TARGETS.daily)}票`, fmtPct(TARGETS.daily > 0 ? met.daily / TARGETS.daily * 100 : 0), met.daily >= TARGETS.daily ? '达标' : `差${fmtInt(Math.abs(met.dailyGap))}票`, dailyStatus, { bg:'rgba(0,184,150,0.15)', fg:'var(--teal)' }),
+    dimItem('本', '其他支出控制', `实际${fmtWan(raw.costOther)} · 目标≤${TARGETS.otherCost}万`, raw.costOther <= TARGETS.otherCost ? '达标' : '超标', raw.costOther <= TARGETS.otherCost ? '达标' : `+${fmtWan(raw.costOther - TARGETS.otherCost)}`, costOtherStatus, { bg:'rgba(245,166,35,0.12)', fg:'var(--amber)' }),
+    dimItem('价', '单票净利润', `实际${fmtYuan(met.netTicket, 2)} · 目标≥${TARGETS.netTicket}元`, fmtPct(TARGETS.netTicket > 0 ? met.netTicket / TARGETS.netTicket * 100 : 0), met.netTicket >= TARGETS.netTicket ? '达标' : `差${fmtYuan(Math.abs(met.netTicketGap), 2)}`, netTicketStatus, { bg:'rgba(56,120,255,0.12)', fg:'#5ba3ff' }),
+    dimItem('价', '月结客户占比', `实际${fmtPct(raw.monthlyRate)} · 目标≥${TARGETS.monthlyRate}%`, fmtPct(raw.monthlyRate), raw.monthlyRate >= TARGETS.monthlyRate ? '达标' : `差${fmtPct(Math.abs(met.monthlyRateGap))}`, monthlyStatus, { bg:'rgba(56,120,255,0.12)', fg:'#5ba3ff' }),
+    dimItem('质', '服务罚款', `实际${fmtInt(raw.qualityFine)}元 · 目标≤${fmtInt(TARGETS.serviceFine)}元`, raw.qualityFine <= TARGETS.serviceFine ? '达标' : '超标', raw.qualityFine <= TARGETS.serviceFine ? '可控' : `+${fmtInt(raw.qualityFine - TARGETS.serviceFine)}元`, fineStatus, { bg:'rgba(39,174,96,0.12)', fg:'var(--green)' })
+  ].join('');
+
+  const nextProfitTarget = Math.max(100, Math.ceil((met.profit + Math.max(0, raw.costOther - TARGETS.otherCost)) / 5) * 5);
+  const nextDailyTarget = Math.max(TARGETS.daily, Math.ceil((met.daily + 300) / 100) * 100);
+  const nextTicketTarget = Math.max(0.65, Math.min(1.2, met.netTicket + 0.1));
+  document.getElementById('next-target-list').innerHTML = [
+    dimItem('利', '净利润目标', '先压其他支出，再提客户单价', '≥' + fmtWan(nextProfitTarget), '下月目标', 'ok', { bg:'rgba(0,184,150,0.15)', fg:'var(--teal)' }),
+    dimItem('本', '其他支出上限', '车辆、房租、水电、临时工逐项管控', '≤' + TARGETS.otherCost + '万', '控成本', costOtherStatus, { bg:'rgba(245,166,35,0.12)', fg:'var(--amber)' }),
+    dimItem('量', '日均件量目标', '大客户提量，现结客户转月结', fmtInt(nextDailyTarget) + '票', '提规模', dailyStatus, { bg:'rgba(0,184,150,0.15)', fg:'var(--teal)' }),
+    dimItem('价', '单票净利润目标', '低价客户调价或优化成本', '≥' + fmtYuan(nextTicketTarget, 2), '提单票', netTicketStatus, { bg:'rgba(56,120,255,0.12)', fg:'#5ba3ff' })
+  ].join('');
+}
+
+// ── 录入计算 ──
+function fillInputForm(rawInput) {
+  const raw = normalizeRaw(rawInput);
+  Object.keys(INPUT_FIELD_MAP).forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const key = INPUT_FIELD_MAP[id];
+    el.value = raw[key] || raw[key] === 0 ? raw[key] : '';
+  });
+}
+
+function fillInputFromCurrentMonth() {
+  const d = monthData[currentMonth] || { raw: null };
+  fillInputForm(d.raw || EMPTY_RAW);
+}
+
+function collectInputRaw() {
+  const raw = {};
+  Object.keys(INPUT_FIELD_MAP).forEach(id => {
+    const el = document.getElementById(id);
+    const key = INPUT_FIELD_MAP[id];
+    const n = el ? parseFloat(el.value) : 0;
+    raw[key] = Number.isFinite(n) ? n : 0;
+  });
+  return normalizeRaw(raw);
+}
+
+function cleanImportLabel(value) {
+  return String(value || '')
+    .replace(/\s+/g, '')
+    .replace(/[（(].*?[）)]/g, '')
+    .replace(/[：:]/g, '')
+    .replace(/[\/\\]/g, '')
+    .replace(/[，,。；;]/g, '')
+    .trim();
+}
+
+function parseImportNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const normalized = text
+    .replace(/,/g, '')
+    .replace(/％/g, '%')
+    .replace(/万元|万票|元\/票|元|票|%|万/g, '')
+    .replace(/月/g, '')
+    .replace(/年/g, '')
+    .trim();
+  const n = parseFloat(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+function applyImportField(label, value, imported) {
+  const cleaned = cleanImportLabel(label);
+  if (!cleaned || cleaned === '项目' || cleaned === '字段' || cleaned === '填写值' || cleaned === '数值') return;
+
+  const profileKey = PROFILE_IMPORT_ALIASES[cleaned];
+  if (profileKey) {
+    if (profileKey === 'month') {
+      const n = parseImportNumber(value);
+      if (n !== null) imported.month = normalizeMonth(n);
+    } else if (profileKey === 'year') {
+      const n = parseImportNumber(value);
+      if (n !== null) imported.profile.year = parseInt(n, 10);
+    } else {
+      const text = String(value ?? '').trim();
+      if (text) imported.profile[profileKey] = text;
+    }
+    return;
+  }
+
+  const rawKey = RAW_IMPORT_ALIASES[cleaned];
+  if (rawKey) {
+    const n = parseImportNumber(value);
+    if (n !== null) imported.raw[rawKey] = n;
+  }
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  const src = String(text || '').replace(/^\ufeff/, '');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (ch === '"' && inQuotes && next === '"') {
+      cell += '"';
+      i++;
+    } else if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      row.push(cell);
+      cell = '';
+    } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && next === '\n') i++;
+      row.push(cell);
+      if (row.some(v => String(v).trim() !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell);
+  if (row.some(v => String(v).trim() !== '')) rows.push(row);
+  return rows;
+}
+
+function stripXmlTags(text) {
+  return xmlUnescape(String(text || '').replace(/<[^>]+>/g, ''));
+}
+
+function parseExcelXmlRows(text) {
+  const rows = [];
+  xmlTags(String(text || ''), 'Row').forEach(rowXml => {
+    const row = [];
+    let colIndex = 0;
+    xmlTags(rowXml, 'Cell').forEach(cellXml => {
+      const indexAttr = xmlAttr(cellXml, 'ss:Index') || xmlAttr(cellXml, 'Index');
+      if (indexAttr) colIndex = Math.max(0, parseInt(indexAttr, 10) - 1);
+      let value = getXmlText(cellXml, 'Data');
+      if (!value) value = stripXmlTags(cellXml);
+      row[colIndex] = value.trim();
+      colIndex++;
+    });
+    if (row.some(v => String(v ?? '').trim() !== '')) rows.push(row);
+  });
+  return rows;
+}
+
+function rowHasAnyValue(row) {
+  return row && row.some(v => String(v ?? '').trim() !== '');
+}
+
+function hasNonZeroRaw(raw) {
+  return Object.values(raw || {}).some(v => Number(v) !== 0);
+}
+
+function applyHeaderImportRow(header, values) {
+  const rowImported = { profile: {}, raw: {}, month: null };
+  header.forEach((h, idx) => applyImportField(h, values[idx], rowImported));
+  return rowImported;
+}
+
+function parseImportRows(rows) {
+  const imported = { profile: {}, raw: {}, month: null, months: {} };
+
+  rows.forEach(row => {
+    if (!row || row.length < 2) return;
+    applyImportField(row[0], row[1], imported);
+  });
+
+  for (let i = 0; i < rows.length - 1; i++) {
+    const header = rows[i] || [];
+    const mappedCount = header.filter(h => RAW_IMPORT_ALIASES[cleanImportLabel(h)] || PROFILE_IMPORT_ALIASES[cleanImportLabel(h)]).length;
+    const rawMappedCount = header.filter(h => RAW_IMPORT_ALIASES[cleanImportLabel(h)]).length;
+    const hasMonthColumn = header.some(h => PROFILE_IMPORT_ALIASES[cleanImportLabel(h)] === 'month');
+    if (mappedCount < 3 || rawMappedCount < 2) continue;
+
+    let importedMonthCount = 0;
+    let importedSingleRow = false;
+    rows.slice(i + 1).filter(rowHasAnyValue).forEach(values => {
+      const rowImported = applyHeaderImportRow(header, values);
+      if (Object.keys(rowImported.profile).length > 0) {
+        imported.profile = { ...imported.profile, ...rowImported.profile };
+      }
+      const rowHasRaw = Object.keys(rowImported.raw).length > 0 && hasNonZeroRaw(rowImported.raw);
+      if (hasMonthColumn && rowImported.month && rowHasRaw) {
+        imported.months[rowImported.month] = { ...imported.months[rowImported.month], ...rowImported.raw };
+        importedMonthCount++;
+      } else if (!importedSingleRow && rowHasRaw) {
+        imported.raw = { ...imported.raw, ...rowImported.raw };
+        imported.month = rowImported.month || imported.month;
+        importedSingleRow = true;
+      }
+    });
+
+    if (importedMonthCount || importedSingleRow) break;
+  }
+
+  return imported;
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result || '');
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsText(file, 'utf-8');
+  });
+}
+
+function readFileAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function decodeUtf8(bytes) {
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+async function inflateZipEntry(bytes, method) {
+  if (method === 0) return bytes;
+  if (method !== 8) throw new Error('Excel文件压缩格式不支持');
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('当前浏览器不支持直接解析Excel，请把模板另存为CSV后导入');
+  }
+  const stream = new DecompressionStream('deflate-raw');
+  const writer = stream.writable.getWriter();
+  await writer.write(bytes);
+  await writer.close();
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+
+async function unzipXlsx(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const bytes = new Uint8Array(arrayBuffer);
+  let eocd = -1;
+  for (let i = view.byteLength - 22; i >= Math.max(0, view.byteLength - 66000); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error('没有识别到有效的Excel文件');
+
+  const entryCount = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const files = {};
+
+  for (let i = 0; i < entryCount; i++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error('Excel目录结构异常');
+    const method = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const nameLen = view.getUint16(offset + 28, true);
+    const extraLen = view.getUint16(offset + 30, true);
+    const commentLen = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = decodeUtf8(bytes.slice(offset + 46, offset + 46 + nameLen)).replace(/\\/g, '/');
+
+    if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('Excel文件头异常');
+    const localNameLen = view.getUint16(localOffset + 26, true);
+    const localExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const compressed = bytes.slice(dataStart, dataStart + compressedSize);
+    files[name] = await inflateZipEntry(compressed, method);
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+
+function xmlUnescape(text) {
+  return String(text || '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
+function xmlTags(xmlText, tagName) {
+  const re = new RegExp('<(?:[A-Za-z0-9_]+:)?' + tagName + '\\b[^>]*(?:/>|>[\\s\\S]*?</(?:[A-Za-z0-9_]+:)?' + tagName + '>)', 'g');
+  return String(xmlText || '').match(re) || [];
+}
+
+function xmlAttr(tagText, attrName) {
+  const escaped = attrName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('\\s' + escaped + '="([^"]*)"', 'i');
+  const match = String(tagText || '').match(re);
+  return match ? xmlUnescape(match[1]) : '';
+}
+
+function columnIndexFromRef(ref) {
+  const letters = String(ref || '').match(/[A-Z]+/i);
+  if (!letters) return 0;
+  return letters[0].toUpperCase().split('').reduce((sum, ch) => sum * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+}
+
+function getXmlText(block, tagName) {
+  const re = new RegExp('<(?:[A-Za-z0-9_]+:)?' + tagName + '\\b[^>]*>([\\s\\S]*?)</(?:[A-Za-z0-9_]+:)?' + tagName + '>', 'i');
+  const match = String(block || '').match(re);
+  return match ? xmlUnescape(match[1]) : '';
+}
+
+function readSheetRows(sheetXml, sharedStrings) {
+  const rows = [];
+  xmlTags(sheetXml, 'row').forEach(rowNode => {
+    const row = [];
+    xmlTags(rowNode, 'c').forEach(cell => {
+      const type = xmlAttr(cell, 't');
+      const col = columnIndexFromRef(xmlAttr(cell, 'r'));
+      let value = getXmlText(cell, 'v');
+      if (type === 's') {
+        value = sharedStrings[parseInt(value, 10)] || '';
+      } else if (type === 'inlineStr') {
+        value = getXmlText(cell, 't');
+      }
+      row[col] = value;
+    });
+    if (row.some(v => String(v ?? '').trim() !== '')) rows.push(row);
+  });
+  return rows;
+}
+
+async function parseXlsxRows(file) {
+  const files = await unzipXlsx(await readFileAsArrayBuffer(file));
+  const sharedStrings = [];
+  if (files['xl/sharedStrings.xml']) {
+    const sharedXml = decodeUtf8(files['xl/sharedStrings.xml']);
+    xmlTags(sharedXml, 'si').forEach(si => {
+      const textParts = xmlTags(si, 't').map(t => getXmlText(t, 't'));
+      sharedStrings.push(textParts.join(''));
+    });
+  }
+
+  const workbookXml = files['xl/workbook.xml'];
+  const relsXml = files['xl/_rels/workbook.xml.rels'];
+  if (!workbookXml || !relsXml) throw new Error('Excel模板缺少工作表信息');
+  const workbookText = decodeUtf8(workbookXml);
+  const relsText = decodeUtf8(relsXml);
+  const relMap = {};
+  xmlTags(relsText, 'Relationship').forEach(rel => {
+    relMap[xmlAttr(rel, 'Id')] = xmlAttr(rel, 'Target');
+  });
+
+  const sheets = xmlTags(workbookText, 'sheet');
+  const sheetNode = sheets.find(s => String(xmlAttr(s, 'name') || '').includes('录入')) || sheets[0];
+  if (!sheetNode) throw new Error('Excel模板里没有工作表');
+  const relId = xmlAttr(sheetNode, 'r:id') || xmlAttr(sheetNode, 'id');
+  let target = relMap[relId] || 'worksheets/sheet1.xml';
+  target = target.replace(/^\/+/, '');
+  const sheetPath = target.startsWith('xl/') ? target : 'xl/' + target;
+  if (!files[sheetPath]) throw new Error('Excel模板里没有找到录入工作表');
+  return readSheetRows(decodeUtf8(files[sheetPath]), sharedStrings);
+}
+
+function saveImportedData(imported, sourceName) {
+  const hasProfile = Object.keys(imported.profile).length > 0;
+  const hasRaw = Object.keys(imported.raw).length > 0;
+  const monthKeys = Object.keys(imported.months || {})
+    .map(m => normalizeMonth(m))
+    .filter((m, idx, arr) => arr.indexOf(m) === idx && hasNonZeroRaw(imported.months[m]))
+    .sort((a, b) => a - b);
+
+  if (!hasProfile && !hasRaw && !imported.month && monthKeys.length === 0) {
+    throw new Error('模板里没有识别到可导入字段');
+  }
+  if ((!hasRaw || !hasNonZeroRaw(imported.raw)) && monthKeys.length === 0) {
+    throw new Error('模板里没有识别到经营数据，请确认填写了1-12月表格里的经营数据');
+  }
+
+  const targetMonth = monthKeys.length > 0
+    ? (monthKeys.includes(currentMonth) ? currentMonth : (imported.month && monthKeys.includes(imported.month) ? imported.month : monthKeys[monthKeys.length - 1]))
+    : (imported.month || currentMonth);
+
+  if (hasProfile) {
+    profile = {
+      ...profile,
+      ...imported.profile,
+      clientId: imported.profile.clientId ? safeId(imported.profile.clientId) : profile.clientId,
+      defaultMonth: targetMonth || profile.defaultMonth
+    };
+    saveProfileToStorage();
+    resetMonthData();
+    loadSavedMonths();
+  }
+
+  if (monthKeys.length > 0) {
+    monthKeys.forEach(m => {
+      const baseRaw = normalizeRaw((monthData[m] || {}).raw || EMPTY_RAW);
+      const raw = normalizeRaw({ ...baseRaw, ...imported.months[m] });
+      monthData[m] = {
+        raw,
+        savedAt: '导入：' + sourceName
+      };
+    });
+  } else {
+    const m = normalizeMonth(targetMonth);
+    const baseRaw = normalizeRaw((monthData[m] || {}).raw || EMPTY_RAW);
+    const raw = normalizeRaw({ ...baseRaw, ...imported.raw });
+    monthData[m] = {
+      raw,
+      savedAt: '导入：' + sourceName
+    };
+  }
+
+  currentMonth = normalizeMonth(targetMonth);
+  profile.defaultMonth = currentMonth;
+  saveProfileToStorage();
+  saveMonths();
+  setActiveMonth(currentMonth);
+  const raw = normalizeRaw((monthData[currentMonth] || {}).raw || EMPTY_RAW);
+  fillInputForm(raw);
+  updateProfileInputs();
+  updateIsolationStatus();
+  renderMonth(currentMonth);
+  const met = calcMetrics(raw);
+  const monthCount = monthKeys.length || 1;
+  document.getElementById('calc-content').innerHTML = [
+    ['录入月份', `${profile.year || 2026}年${currentMonth}月`],
+    ['本次导入', monthCount + '个月'],
+    ['总业务量', fmt(met.totalVolume) + '万票（日均' + fmtInt(met.daily) + '票）'],
+    ['营业总收入', fmtWan(met.totalRev)],
+    ['营业总成本', fmtWan(met.totalCost)],
+    ['━━ 净利润 ━━', fmtWan(met.profit) + '  (' + fmtPct(met.profitRate) + ')'],
+    ['发件毛利', fmtWan(met.sendProfit) + ' / 毛利率' + fmtPct(met.sendMargin)],
+    ['派件毛利', fmtWan(met.recvProfit) + ' / 毛利率' + fmtPct(met.recvMargin)],
+    ['单票净利润', fmtYuan(met.netTicket, 2) + '/票'],
+    ['导入文件', sourceName]
+  ].map(([k,v]) => {
+    const isMain = k.includes('━━');
+    return `<div style="display:flex;justify-content:space-between;padding:2px 0;
+      ${isMain?'border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:6px 0;padding:6px 0;':''}">`
+      + `<span style="color:var(--grey);${isMain?'color:#e8eef6;font-weight:700;':''}">${k}</span>`
+      + `<span style="${isMain?'color:var(--teal);font-weight:700;font-size:16px;':''}">${v}</span>`
+      + `</div>`;
+  }).join('');
+  document.getElementById('calc-result').style.display = 'block';
+  return { monthCount, currentMonth, raw, metrics: met };
+}
+
+async function importEntryFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const status = document.getElementById('import-status');
+  if (status) {
+    status.style.color = '#bdeee4';
+    status.textContent = '正在导入：' + file.name + ' ...';
+  }
+  try {
+    if (/\.xlsx$/i.test(file.name)) {
+      throw new Error('请使用新版Excel导入表（.xls），不要使用.xlsx。xlsx是压缩格式，本地看板读取不稳定。');
+    }
+    const text = await readFileAsText(file);
+    const rows = /\.(xls|xml)$/i.test(file.name) || /^\s*</.test(text)
+      ? parseExcelXmlRows(text)
+      : parseCsvRows(text);
+    const imported = parseImportRows(rows);
+    const summary = saveImportedData(imported, file.name);
+    if (status) {
+      status.style.color = '#60f0c8';
+      status.textContent = '导入成功：已导入' + summary.monthCount + '个月，并联动到全部页面。要发给老板，请点击下面“生成发给老板的带数据看板”。';
+    }
+    alert('导入成功：已导入' + summary.monthCount + '个月。要让老板打开就看到数据，请再点“生成发给老板的带数据看板”。');
+  } catch (err) {
+    if (status) {
+      status.style.color = '#ffb0b0';
+      status.textContent = '导入失败：' + (err && err.message ? err.message : err);
+    }
+    alert('导入失败：' + (err && err.message ? err.message : err));
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function csvEscape(value) {
+  const text = String(value ?? '');
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
+function valueOrBlank(obj, key) {
+  return obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : '';
+}
+
+function buildTemplateRows(defaults) {
+  return [['项目', '填写值', '单位', '说明']].concat(
+    IMPORT_TEMPLATE_ROWS.map(([label, key, unit, note]) => [label, valueOrBlank(defaults, key), unit, note])
+  );
+}
+
+function buildYearTemplateRows(defaults) {
+  const rows = [
+    ['基础信息', '', '', '只需要填一次'],
+    ['网点名称', valueOrBlank(defaults, 'networkName'), '', '例如：泉州惠安三部'],
+    ['老板称呼', valueOrBlank(defaults, 'ownerName'), '', '例如：张总'],
+    ['年份', valueOrBlank(defaults, 'year') || 2026, '', '例如：2026'],
+    ['客户编号', valueOrBlank(defaults, 'clientId'), '', '例如：FREE-001，可不填'],
+    [],
+    ['月份'].concat(YEAR_IMPORT_RAW_ROWS.map(([label]) => label))
+  ];
+  for (let m = 1; m <= 12; m++) {
+    const monthRaw = monthData[m] && monthData[m].raw ? normalizeRaw(monthData[m].raw) : null;
+    rows.push([m].concat(YEAR_IMPORT_RAW_ROWS.map(([, key]) => monthRaw ? monthRaw[key] : '')));
+  }
+  return rows;
+}
+
+function excelXmlEscape(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function rowsToExcelXml(rows) {
+  const body = rows.map(row => {
+    const cells = row.map(value => {
+      const isNumber = value !== '' && value !== null && value !== undefined && !Number.isNaN(Number(value)) && String(value).trim() !== '';
+      return `<Cell><Data ss:Type="${isNumber ? 'Number' : 'String'}">${excelXmlEscape(value)}</Data></Cell>`;
+    }).join('');
+    return `<Row>${cells}</Row>`;
+  }).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Worksheet ss:Name="录入导入模板">
+  <Table>
+   ${body}
+  </Table>
+ </Worksheet>
+</Workbook>`;
+}
+
+function downloadExcelTemplate() {
+  const defaults = {
+    networkName: profile.networkName || '',
+    ownerName: profile.ownerName || '',
+    year: profile.year || 2026,
+    month: currentMonth,
+    clientId: profile.clientId || ''
+  };
+  const rows = buildYearTemplateRows(defaults);
+  const xml = rowsToExcelXml(rows);
+  const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '快递网点老板看板_1-12月Excel导入表.xls';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function downloadCsvTemplate() {
+  const defaults = {
+    networkName: profile.networkName || '',
+    ownerName: profile.ownerName || '',
+    year: profile.year || 2026,
+    month: currentMonth,
+    clientId: profile.clientId || ''
+  };
+  const rows = buildTemplateRows(defaults);
+  const csv = '\ufeff' + rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '快递网点老板看板_录入导入模板.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function calculate() {
+  const raw = collectInputRaw();
+  const met = calcMetrics(raw);
+  monthData[currentMonth] = {
+    raw,
+    savedAt: new Date().toLocaleString('zh-CN', { hour12: false })
+  };
+  saveMonths();
+
+  const rows = [
+    ['录入月份', `${profile.year || 2026}年${currentMonth}月`],
+    ['总业务量', fmt(met.totalVolume) + '万票（日均' + fmtInt(met.daily) + '票）'],
+    ['营业总收入', fmtWan(met.totalRev)],
+    ['营业总成本', fmtWan(met.totalCost)],
+    ['━━ 净利润 ━━', fmtWan(met.profit) + '  (' + fmtPct(met.profitRate) + ')'],
+    ['发件毛利', fmtWan(met.sendProfit) + ' / 毛利率' + fmtPct(met.sendMargin)],
+    ['派件毛利', fmtWan(met.recvProfit) + ' / 毛利率' + fmtPct(met.recvMargin)],
+    ['单票净利润', fmtYuan(met.netTicket, 2) + '/票'],
+    ['环比上月', met.profitChangePct === null ? '—' : (met.profitChangePct >= 0 ? '↑ +' : '↓ ') + fmt(Math.abs(met.profitChangePct)) + '%'],
+  ];
+
+  const html = rows.map(([k,v]) => {
+    const isMain = k.includes('━━');
+    return `<div style="display:flex;justify-content:space-between;padding:2px 0;
+      ${isMain?'border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:6px 0;padding:6px 0;':''}">`
+      + `<span style="color:var(--grey);${isMain?'color:#e8eef6;font-weight:700;':''}">${k}</span>`
+      + `<span style="${isMain?'color:var(--teal);font-weight:700;font-size:16px;':''}">${v}</span>`
+      + `</div>`;
+  }).join('');
+
+  document.getElementById('calc-content').innerHTML = html;
+  document.getElementById('calc-result').style.display = 'block';
+  renderMonth(currentMonth);
+
+  // 跳回总览
+  setTimeout(() => switchPage('overview', document.querySelector('.tab-item')), 900);
+}
+
+// ── 老板专属隔离设置 ──
+function saveProfile() {
+  const nextClientId = safeId(document.getElementById('set-client-id').value || profile.clientId);
+  profile = {
+    ...profile,
+    networkName: document.getElementById('set-network').value.trim() || '未命名网点',
+    ownerName: document.getElementById('set-owner').value.trim() || '老板',
+    year: parseInt(document.getElementById('set-year').value, 10) || 2026,
+    defaultMonth: normalizeMonth(document.getElementById('set-month').value),
+    clientId: nextClientId
+  };
+  saveProfileToStorage();
+  resetMonthData();
+  loadSavedMonths();
+  currentMonth = normalizeMonth(profile.defaultMonth);
+  setActiveMonth(currentMonth);
+  renderMonth(currentMonth);
+  updateProfileInputs();
+  updateIsolationStatus();
+  alert('已保存：这个看板现在是 ' + profile.networkName + ' / ' + profile.ownerName + ' 的专属版。');
+}
+
+function clearOwnerData() {
+  if (!confirm('确认清空当前老板的本地录入数据？不会影响其他专属编号的数据。')) return;
+  try { localStorage.removeItem(dataKey()); } catch (e) {}
+  resetMonthData();
+  currentMonth = normalizeMonth(profile.defaultMonth);
+  setActiveMonth(currentMonth);
+  renderMonth(currentMonth);
+  updateIsolationStatus();
+}
+
+function replaceConstObjectInHtml(html, constName, value) {
+  const needle = 'const ' + constName + ' =';
+  const start = html.indexOf(needle);
+  if (start < 0) return html;
+  const braceStart = html.indexOf('{', start);
+  if (braceStart < 0) return html;
+
+  let depth = 0;
+  let inString = false;
+  let quote = '';
+  let escaped = false;
+  let end = -1;
+  for (let i = braceStart; i < html.length; i++) {
+    const ch = html[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === quote) {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      inString = true;
+      quote = ch;
+      continue;
+    }
+    if (ch === '{') depth++;
+    if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        end = i + 1;
+        break;
+      }
+    }
+  }
+  if (end < 0) return html;
+  const semicolonEnd = html[end] === ';' ? end + 1 : end;
+  return html.slice(0, start)
+    + 'const ' + constName + ' = ' + JSON.stringify(value, null, 2) + ';'
+    + html.slice(semicolonEnd);
+}
+
+function downloadOwnerFile() {
+  const uniqueFileId = 'boss-dashboard-' + safeId(profile.clientId) + '-' + Date.now().toString(36);
+  const embeddedProfile = { ...profile, fileId: uniqueFileId };
+  const embeddedMonths = {};
+  Object.keys(monthData).forEach(m => {
+    if (monthData[m] && monthData[m].raw) {
+      embeddedMonths[m] = {
+        raw: normalizeRaw(monthData[m].raw),
+        savedAt: monthData[m].savedAt || '随文件带出'
+      };
+    }
+  });
+  const embeddedCount = Object.keys(embeddedMonths).length;
+  if (!embeddedCount && !confirm('当前还没有导入任何月份数据。下载后老板打开会是空白看板，仍然下载吗？')) return;
+  let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  html = replaceConstObjectInHtml(html, 'DEFAULT_PROFILE', embeddedProfile);
+  html = replaceConstObjectInHtml(html, 'DEFAULT_MONTH_DATA', embeddedMonths);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const fileName = `${profile.networkName || '快递网点'}_${profile.ownerName || '老板'}_带数据经营看板.html`.replace(/[\\/:*?"<>|]/g, '_');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  alert('已生成带数据看板。把刚下载的HTML发给老板，老板打开就能看到这' + embeddedCount + '个月数据，不需要再导入Excel。');
+}
+
+// ── 初始渲染 ──
+updateProfileInputs();
+updateIsolationStatus();
+renderMonth(currentMonth);
+</script>
+</body>
+</html>
